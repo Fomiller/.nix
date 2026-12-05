@@ -17,7 +17,10 @@
       let
         kiro = final.callPackage ../packages/kiro-cli.nix { };
       in
-      prev.lib.warnIf (prev.lib.versionAtLeast prev.kiro-cli.version kiro.version)
+      if !prev.stdenv.hostPlatform.isDarwin then
+        prev.kiro-cli
+      else
+        prev.lib.warnIf (prev.lib.versionAtLeast prev.kiro-cli.version kiro.version)
         "nixpkgs kiro-cli ${prev.kiro-cli.version} has caught up with packages/kiro-cli.nix (${kiro.version}). Delete that file and the kiro-cli line in overlays/default.nix."
         kiro;
     rtk = final.callPackage ../packages/rust/rtk.nix { };

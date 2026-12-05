@@ -78,7 +78,7 @@
         publicKey = "main:/1qPNVCZKSyH9Cxx9OYCX7mdwEUaZnB7vlKC8ZoqLP4=";
       };
 
-      users = {
+      users = rec {
         "forrest" = {
           email = "forrestmillerj@gmail.com";
           fullName = "Forrest Miller";
@@ -107,6 +107,9 @@
             insecure = true;
           };
           grafana.baseUrl = "https://flocksafety.grafana.net";
+        };
+        "rex" = users.forrest // {
+          username = "rex";
         };
       };
 
@@ -162,6 +165,7 @@
       homeConfigurations = {
         "nimbus" = mkHomeConfiguration "aarch64-darwin" "nimbus-mac" "forrest";
         "flock" = mkHomeConfiguration "aarch64-darwin" "flock-mac" "forrest.miller";
+        "rex" = mkHomeConfiguration "x86_64-linux" "rex" "rex";
       };
 
       overlays = import ./overlays { inherit inputs; };

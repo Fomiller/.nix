@@ -27,7 +27,7 @@ in
   # It authenticates from ~/.config/attic/config.toml, which `attic login`
   # writes. That's a one-time manual step per machine — the token is a
   # credential and doesn't belong in this repo.
-  launchd.agents.attic-watch-store = lib.mkIf (atticCache.publicKey != "") {
+  launchd.agents.attic-watch-store = lib.mkIf (atticCache.publicKey != "" && pkgs.stdenv.hostPlatform.isDarwin) {
     enable = true;
     config = {
       ProgramArguments = [
