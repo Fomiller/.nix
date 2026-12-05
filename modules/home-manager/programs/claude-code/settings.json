@@ -98,6 +98,7 @@
   },
   "enabledPlugins": {
     "caveman@caveman": true,
+    "pr-organizer@inline": false,
     "cloudflare@cloudflare": true,
     "flox@flox-skills": true,
     "github@claude-plugins-official": false,
