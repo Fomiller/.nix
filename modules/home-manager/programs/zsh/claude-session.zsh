@@ -46,17 +46,21 @@ _claude_tmux_rename() {
 
 clc() {
   local -a extra
-  local session_name i
-  if [[ " $* " != *" --name "* && " $* " != *" -n "* ]]; then
-    session_name=$(_claude_session_name)
-    extra+=(--name "$session_name")
-  else
+  local session_name i resuming=0
+  for (( i = 1; i <= $#; i++ )); do
+    [[ ${@[i]} == (--resume|--resume=*|-r|--continue|-c) ]] && resuming=1
+  done
+  if [[ " $* " == *" --name "* || " $* " == *" -n "* ]]; then
     for (( i = 1; i <= $#; i++ )); do
       if [[ ${@[i]} == (--name|-n) ]]; then
         session_name=${@[i+1]}
         break
       fi
     done
+  # A resumed session keeps its saved name; --name would overwrite it.
+  elif (( ! resuming )); then
+    session_name=$(_claude_session_name)
+    extra+=(--name "$session_name")
   fi
   # An explicit socket path guarantees the session listens for control
   # messages. That socket is how `claude-rename` retitles a live session.
