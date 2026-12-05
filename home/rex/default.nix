@@ -2,14 +2,12 @@
 {
   imports = [
     "${nhModules}/common"
+    "${nhModules}/programs/rex"
   ];
 
   programs.home-manager.enable = true;
 
-  xdg.configFile."rex/init.lua" = {
-    force = true;
-    source = ./rex-init.lua;
-  };
+  xdg.configFile."rex/init.lua".force = true;
 
   # Credentials come from the pod's IRSA role (FomillerRexS3Access).
   home.packages = [ pkgs.sccache ];
