@@ -14,6 +14,7 @@
     ../programs/attic
     ../programs/bat
     ../programs/claude-code
+    ../programs/claude-memory-sync
     ../programs/direnv
     ../programs/flox
     ../programs/fzf

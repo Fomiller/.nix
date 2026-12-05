@@ -95,6 +95,13 @@
           # Grafana MCP server target. baseUrl = null skips registering it on
           # this host.
           grafana.baseUrl = "https://grafana.fomiller.com";
+          # S3 sync of Claude Code memory. bucket = null turns it off.
+          # awsProfile = null uses the default credential chain, which is
+          # the pod's IRSA role on rex.
+          claudeMemory = {
+            bucket = "fomiller-dev-homelab-claude-memory";
+            awsProfile = "dev";
+          };
         };
         "forrest.miller" = {
           email = "forrest.millerj@flocksafety.com";
@@ -107,9 +114,18 @@
             insecure = true;
           };
           grafana.baseUrl = "https://flocksafety.grafana.net";
+          # Work machine. Claude memory here must not leave for the
+          # personal AWS account.
+          claudeMemory = {
+            bucket = null;
+            awsProfile = null;
+          };
         };
         "rex" = users.forrest // {
           username = "rex";
+          claudeMemory = users.forrest.claudeMemory // {
+            awsProfile = null;
+          };
         };
       };
 
