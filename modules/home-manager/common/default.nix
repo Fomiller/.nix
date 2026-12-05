@@ -160,7 +160,6 @@
             kargo
             eksctl
             helm-dashboard
-            holmesgpt
             kubebuilder
             kubectl
             kubectx
@@ -192,6 +191,7 @@
 
           mac = with pkgs; [
             docker
+            holmesgpt
             raycast
           ];
         };
