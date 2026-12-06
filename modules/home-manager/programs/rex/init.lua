@@ -35,9 +35,35 @@ local function here(ctx)
   return { session_id = ctx.session_id, window_id = view.active_window_id }
 end
 
-local function show(spot)
-  rex.call("session.focus_window", spot)
-  rex.client.queue("session.select", spot)
+-- A queued session.select resolves the session on the Mac's server, so a
+-- remote session isn't found. Ask the session's own server to tell the app.
+local function app_client(ctx)
+  local fallback
+  for _, c in ipairs(rex.call("client.list", {}).clients or {}) do
+    if c.client_id == ctx.client_id then return c.client_id end
+    if not fallback and c.info and c.info.kind == "app" and c.info.platform == "macos" then
+      fallback = c.client_id
+    end
+  end
+  return fallback
+end
+
+local function show(ctx, spot)
+  if spot.session_id == ctx.session_id then
+    local view = rex.call("session.view", { session_id = spot.session_id })
+    for i, w in ipairs(view.windows) do
+      if w.window_id == spot.window_id then
+        rex.client.queue("client.tab.goto", { index = i })
+        return
+      end
+    end
+    error("window gone")
+  end
+  rex.call("client.perform", {
+    client_id = app_client(ctx),
+    action = "session.select",
+    args = spot,
+  })
 end
 
 local function tracked(name, title, scope, action, args)
@@ -67,7 +93,7 @@ rex.action{
     local target = last_window[spot.session_id]
     if not target or target == spot.window_id then return end
     last_window[spot.session_id] = spot.window_id
-    local ok = pcall(show, { session_id = spot.session_id, window_id = target })
+    local ok = pcall(show, ctx, { session_id = spot.session_id, window_id = target })
     if not ok then last_window[spot.session_id] = nil end
   end,
 }
@@ -80,7 +106,7 @@ rex.action{
     if not spot or not last_session or last_session.session_id == spot.session_id then return end
     local target = last_session
     last_session = spot
-    local ok = pcall(show, target)
+    local ok = pcall(show, ctx, target)
     if not ok then last_session = nil end
   end,
 }
