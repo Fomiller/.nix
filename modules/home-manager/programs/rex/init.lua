@@ -24,25 +24,76 @@ rex.set("resume.trust.k9s", {
   detect = true,
 })
 
-local function go_back(ctx, scope)
-  if not ctx.session_id then return end
+-- The server's focus history is kept per principal, and these actions run on
+-- the Mac's own server, so they can't see the app's tab switches. Track it here.
+local last_window = {}
+local last_session = nil
+
+local function here(ctx)
+  if not ctx.session_id then return nil end
   local view = rex.call("session.view", { session_id = ctx.session_id })
-  local req = {}
-  if scope == "window" then
-    req.session_id = ctx.session_id
-    req.not_window_id = view.active_window_id
-  else
-    req.not_session_id = ctx.session_id
-  end
-  local res = rex.call("focus_history.reverse", req)
-  if res.reversed then
-    pcall(rex.client.queue, "session.select", { session_id = res.session_id, window_id = res.window_id })
-  end
-  return res
+  return { session_id = ctx.session_id, window_id = view.active_window_id }
 end
 
-rex.action{ name = "last_window", title = "Last Window", run = function(ctx) return go_back(ctx, "window") end }
-rex.action{ name = "last_session", title = "Last Session", run = function(ctx) return go_back(ctx, "session") end }
+local function show(spot)
+  rex.call("session.focus_window", spot)
+  rex.client.queue("session.select", spot)
+end
+
+local function tracked(name, title, scope, action, args)
+  rex.action{
+    name = name,
+    title = title,
+    run = function(ctx)
+      local spot = here(ctx)
+      if spot then
+        if scope == "window" then
+          last_window[spot.session_id] = spot.window_id
+        else
+          last_session = spot
+        end
+      end
+      rex.client.queue(action, args)
+    end,
+  }
+end
+
+rex.action{
+  name = "last_window",
+  title = "Last Window",
+  run = function(ctx)
+    local spot = here(ctx)
+    if not spot then return end
+    local target = last_window[spot.session_id]
+    if not target or target == spot.window_id then return end
+    last_window[spot.session_id] = spot.window_id
+    local ok = pcall(show, { session_id = spot.session_id, window_id = target })
+    if not ok then last_window[spot.session_id] = nil end
+  end,
+}
+
+rex.action{
+  name = "last_session",
+  title = "Last Session",
+  run = function(ctx)
+    local spot = here(ctx)
+    if not spot or not last_session or last_session.session_id == spot.session_id then return end
+    local target = last_session
+    last_session = spot
+    local ok = pcall(show, target)
+    if not ok then last_session = nil end
+  end,
+}
+
+tracked("tab_new", "New Tab (tracked)", "window", "client.tab.new")
+tracked("tab_next", "Next Tab (tracked)", "window", "client.tab.next")
+tracked("tab_previous", "Previous Tab (tracked)", "window", "client.tab.previous")
+for i = 1, 9 do
+  tracked("tab_goto_" .. i, "Go to Tab " .. i .. " (tracked)", "window", "client.tab.goto", { index = i })
+end
+tracked("session_pick", "Change Session (tracked)", "session", "session.switch")
+tracked("session_prev", "Previous Session (tracked)", "session", "session.previous")
+tracked("session_next", "Next Session (tracked)", "session", "session.next")
 
 local prefix = "ctrl+a"
 local function bind(key, action, args)
@@ -51,13 +102,13 @@ end
 
 bind("ctrl+a", "pane.send_key", { key = "ctrl+a" })
 
-bind("c", "client.tab.new")
-bind("n", "client.tab.next")
-bind("p", "client.tab.previous")
+bind("c", "tab_new")
+bind("n", "tab_next")
+bind("p", "tab_previous")
 bind(",", "client.tab.rename")
 bind("shift+7", "client.tab.close")
 for i = 1, 9 do
-  bind(tostring(i), "client.tab.goto", { index = i })
+  bind(tostring(i), "tab_goto_" .. i)
 end
 
 bind("shift+'", "pane.split", { direction = "down" })
@@ -71,12 +122,12 @@ for _, dir in ipairs({ "left", "down", "up", "right" }) do
   bind("ctrl+" .. dir, "pane.resize", { direction = dir })
 end
 
-bind("s", "session.switch")
-bind("w", "session.switch")
-bind("shift+t", "session.switch")
+bind("s", "session_pick")
+bind("w", "session_pick")
+bind("shift+t", "session_pick")
 bind("shift+4", "session.rename")
-bind("shift+9", "session.previous")
-bind("shift+0", "session.next")
+bind("shift+9", "session_prev")
+bind("shift+0", "session_next")
 
 bind("l", "last_window")
 bind("shift+l", "last_session")
