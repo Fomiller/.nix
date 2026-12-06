@@ -48,20 +48,17 @@ local function show(ctx, spot)
   end
   -- The app can't select a remote session from a config action: session.select
   -- looks on the Mac's server, and client.perform waits on the app until it
-  -- times out. Step through sessions instead, assuming the app lists them in
-  -- the server's order.
-  local sessions = rex.call("session.list", {}).sessions or {}
+  -- times out. Step through sessions instead. The app lists the Mac's own
+  -- sessions before this server's, so never wrap around the ends.
   local ids = {}
-  for i, sess in ipairs(sessions) do
+  for i, sess in ipairs(rex.call("session.list", {}).sessions or {}) do
     ids[sess.session_id] = i
   end
-  local n, from, to = #sessions, ids[ctx.session_id], ids[spot.session_id]
+  local from, to = ids[ctx.session_id], ids[spot.session_id]
   if not from or not to then error("session gone") end
-  local steps = (to - from) % n
-  local action = "session.next"
-  if steps > n / 2 then
-    steps = n - steps
-    action = "session.previous"
+  local steps, action = to - from, "session.next"
+  if steps < 0 then
+    steps, action = -steps, "session.previous"
   end
   for _ = 1, steps do
     rex.client.queue(action)
