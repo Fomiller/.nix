@@ -24,6 +24,26 @@ rex.set("resume.trust.k9s", {
   detect = true,
 })
 
+local function go_back(ctx, scope)
+  if not ctx.session_id then return end
+  local view = rex.call("session.view", { session_id = ctx.session_id })
+  local req = {}
+  if scope == "window" then
+    req.session_id = ctx.session_id
+    req.not_window_id = view.active_window_id
+  else
+    req.not_session_id = ctx.session_id
+  end
+  local res = rex.call("focus_history.reverse", req)
+  if res.reversed then
+    pcall(rex.client.queue, "session.select", { session_id = res.session_id, window_id = res.window_id })
+  end
+  return res
+end
+
+rex.action{ name = "last_window", title = "Last Window", run = function(ctx) return go_back(ctx, "window") end }
+rex.action{ name = "last_session", title = "Last Session", run = function(ctx) return go_back(ctx, "session") end }
+
 local prefix = "ctrl+a"
 local function bind(key, action, args)
   rex.bind(prefix .. ">" .. key, action, args)
@@ -58,7 +78,7 @@ bind("shift+4", "session.rename")
 bind("shift+9", "session.previous")
 bind("shift+0", "session.next")
 
-bind("l", "client.navigate.back")
-bind("shift+l", "client.navigate.back")
+bind("l", "last_window")
+bind("shift+l", "last_session")
 
 bind("shift+r", "client.config.reload")
