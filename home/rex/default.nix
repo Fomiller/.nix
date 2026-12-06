@@ -10,7 +10,7 @@
   xdg.configFile."rex/init.lua".force = true;
 
   # Credentials come from the pod's IRSA role (FomillerRexS3Access).
-  home.packages = [ pkgs.sccache ];
+  home.packages = [ pkgs.sccache pkgs.gcc ];
   home.sessionVariables = {
     RUSTC_WRAPPER = "sccache";
     SCCACHE_BUCKET = "fomiller-dev-homelab-sccache";
