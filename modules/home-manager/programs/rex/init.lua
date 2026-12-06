@@ -35,20 +35,6 @@ local function here(ctx)
   return { session_id = ctx.session_id, window_id = view.active_window_id }
 end
 
--- A queued session.select resolves the session on the Mac's server, so a
--- remote session isn't found. Ask the session's own server to tell the app.
-local function app_client(ctx)
-  local fallback
-  for _, c in ipairs(rex.call("client.list", {}).clients or {}) do
-    if c.client_id == ctx.client_id then return c.client_id end
-    if not fallback and c.connection_state == "connected" and c.info
-        and c.info.kind == "app" and c.info.platform == "macos" then
-      fallback = c.client_id
-    end
-  end
-  return fallback
-end
-
 local function show(ctx, spot)
   if spot.session_id == ctx.session_id then
     local view = rex.call("session.view", { session_id = spot.session_id })
@@ -60,12 +46,26 @@ local function show(ctx, spot)
     end
     error("window gone")
   end
-  -- Inside an action, client.perform waits on the app until it times out, so
-  -- it runs once the action has returned.
-  local client_id = app_client(ctx)
-  rex.after(0, function()
-    rex.call("client.perform", { client_id = client_id, action = "session.select", args = spot })
-  end)
+  -- The app can't select a remote session from a config action: session.select
+  -- looks on the Mac's server, and client.perform waits on the app until it
+  -- times out. Step through sessions instead, assuming the app lists them in
+  -- the server's order.
+  local sessions = rex.call("session.list", {}).sessions or {}
+  local ids = {}
+  for i, sess in ipairs(sessions) do
+    ids[sess.session_id] = i
+  end
+  local n, from, to = #sessions, ids[ctx.session_id], ids[spot.session_id]
+  if not from or not to then error("session gone") end
+  local steps = (to - from) % n
+  local action = "session.next"
+  if steps > n / 2 then
+    steps = n - steps
+    action = "session.previous"
+  end
+  for _ = 1, steps do
+    rex.client.queue(action)
+  end
 end
 
 -- The Mac app runs these on its own server, which may not keep this file's
@@ -122,8 +122,11 @@ rex.action{
     if not spot or not last_session or last_session.session_id == spot.session_id then return end
     local target = last_session
     last_session = spot
-    local ok = pcall(show, ctx, target)
-    if not ok then last_session = nil end
+    local ok, err = pcall(show, ctx, target)
+    if not ok then
+      last_session = nil
+      return { error = tostring(err) }
+    end
   end,
 }
 
