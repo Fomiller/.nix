@@ -60,11 +60,12 @@ local function show(ctx, spot)
     end
     error("window gone")
   end
-  rex.call("client.perform", {
-    client_id = app_client(ctx),
-    action = "session.select",
-    args = spot,
-  })
+  -- Inside an action, client.perform waits on the app until it times out, so
+  -- it runs once the action has returned.
+  local client_id = app_client(ctx)
+  rex.after(0, function()
+    rex.call("client.perform", { client_id = client_id, action = "session.select", args = spot })
+  end)
 end
 
 -- The Mac app runs these on its own server, which may not keep this file's
