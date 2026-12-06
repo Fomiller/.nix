@@ -46,9 +46,6 @@ bind("x", "pane.close")
 bind("z", "pane.zoom")
 bind("o", "pane.focus_next")
 bind("[", "pane.copy_mode.enter")
-for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
-  bind(key, "pane.focus", { direction = dir })
-end
 for _, dir in ipairs({ "left", "down", "up", "right" }) do
   bind(dir, "pane.focus", { direction = dir })
   bind("ctrl+" .. dir, "pane.resize", { direction = dir })
@@ -60,5 +57,8 @@ bind("shift+t", "session.switch")
 bind("shift+4", "session.rename")
 bind("shift+9", "session.previous")
 bind("shift+0", "session.next")
+
+bind("l", "client.navigate.back")
+bind("shift+l", "client.navigate.back")
 
 bind("shift+r", "client.config.reload")
