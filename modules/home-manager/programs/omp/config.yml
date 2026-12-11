@@ -1,0 +1,11 @@
+modelRoles:
+  default: anthropic/claude-opus-5-5
+  task: anthropic/claude-sonnet-5-5
+defaultThinkingLevel: medium
+symbolPreset: nerd
+composer:
+  shape: band
+theme:
+  dark: titanium
+  light: light
+setupVersion: 3

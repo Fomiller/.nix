@@ -23,6 +23,7 @@
     ../programs/k9s
     ../programs/kiro
     ../programs/lazygit
+    ../programs/omp
     ../programs/rbenv
     ../programs/starship
     ../programs/tmux
@@ -93,12 +94,11 @@
           ];
 
           aiTools = with pkgs; [
-            # claude-code is installed by programs.claude-code (it owns the
-            # package for its managed-MCP plugin), not listed here.
+            # claude-code and omp are installed by their programs/ modules,
+            # not listed here.
             antigravity-cli
             context-stats
             crush
-            omp
             pi-coding-agent
             rtk
             github-mcp-server
