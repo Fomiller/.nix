@@ -95,11 +95,14 @@
           aiTools = with pkgs; [
             # claude-code is installed by programs.claude-code (it owns the
             # package for its managed-MCP plugin), not listed here.
+            antigravity-cli
             context-stats
+            crush
+            omp
+            pi-coding-agent
             rtk
             github-mcp-server
             kiro-cli
-            inputs.sofka.packages.${pkgs.system}.default
           ];
 
           devTools = with pkgs; [
