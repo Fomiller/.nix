@@ -5,18 +5,6 @@
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5",
     "CLAUDE_CODE_PLUGIN_DIRS": "~/dev/personal/.nix/modules/home-manager/programs/claude-code/mods/pr-organizer:~/dev/personal/.nix/modules/home-manager/programs/claude-code/mods/linear-viewer:~/dev/personal/.nix/modules/home-manager/programs/claude-code/mods/jira-viewer"
   },
-  "pluginConfigs": {
-    "pr-organizer": {
-      "options": {
-        "alerts": "band"
-      }
-    }
-  },
-  "deniedMcpServers": [
-    {
-      "serverUrl": "https://mcp.incident.io/*"
-    }
-  ],
   "permissions": {
     "allow": [
       "mcp__incident_io__*",
@@ -27,6 +15,12 @@
       "/Users/forrest/dev/worktrees"
     ]
   },
+  "model": "opus",
+  "deniedMcpServers": [
+    {
+      "serverUrl": "https://mcp.incident.io/*"
+    }
+  ],
   "hooks": {
     "PreToolUse": [
       {
@@ -150,9 +144,21 @@
   },
   "outputStyle": "ELI5",
   "effortLevel": "medium",
+  "pluginConfigs": {
+    "pr-organizer": {
+      "options": {
+        "alerts": "band"
+      }
+    }
+  },
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark",
   "agentPushNotifEnabled": true,
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
+  }
 }

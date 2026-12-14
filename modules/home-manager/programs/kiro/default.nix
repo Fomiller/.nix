@@ -29,6 +29,27 @@ let
       args = [ "mcp" ];
     };
     atlassian.url = "https://mcp.atlassian.com/v2/mcp";
+    terragrunt-docs.url = "https://mcp.docs.terragrunt.com/mcp";
+    kubernetes = {
+      command = "npx";
+      args = [
+        "-y"
+        "kubernetes-mcp-server@latest"
+      ];
+    };
+  }
+  // lib.optionalAttrs (userConfig.awsMcpProfile != null) {
+    aws-mcp = {
+      command = "uvx";
+      args = [
+        "mcp-proxy-for-aws@latest"
+        "https://aws-mcp.us-east-1.api.aws/mcp"
+        "--profile"
+        userConfig.awsMcpProfile
+        "--metadata"
+        "AWS_REGION=us-west-2"
+      ];
+    };
   }
   // lib.optionalAttrs (userConfig.argocd.baseUrl != null) {
     argocd = {

@@ -103,6 +103,11 @@
             rtk
             github-mcp-server
             kiro-cli
+            (writeShellApplication {
+              name = "agentcore";
+              runtimeInputs = [ nodejs ];
+              text = ''exec npx -y @aws/agentcore@0.30.0 "$@"'';
+            })
           ];
 
           devTools = with pkgs; [

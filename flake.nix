@@ -100,6 +100,7 @@
             bucket = "fomiller-dev-homelab-claude-memory";
             awsProfile = "dev";
           };
+          awsMcpProfile = null;
         };
         "forrest.miller" = {
           email = "forrest.millerj@flocksafety.com";
@@ -112,6 +113,7 @@
             insecure = true;
           };
           grafana.baseUrl = "https://flocksafety.grafana.net";
+          awsMcpProfile = "aerodome";
           # Work machine. Claude memory here must not leave for the
           # personal AWS account.
           claudeMemory = {
