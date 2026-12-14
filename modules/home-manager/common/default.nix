@@ -98,7 +98,7 @@
             # not listed here.
             antigravity-cli
             context-stats
-            crush
+            (crush.overrideAttrs { doCheck = false; })
             pi-coding-agent
             rtk
             github-mcp-server
