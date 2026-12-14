@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  userConfig,
   ...
 }:
 let
@@ -11,37 +12,41 @@ let
   programsDir = "${config.home.homeDirectory}/dev/personal/.nix/modules/home-manager/programs";
   ompDir = "${programsDir}/omp";
   claudeDir = "${programsDir}/claude-code";
+
+  # The profile's own config.yml is left unmanaged: it holds the Bedrock
+  # roles and is written by omp.
+  agentFiles =
+    dir: withConfig:
+    lib.mapAttrs' (
+      name: _:
+      lib.nameValuePair "${dir}/agents/${name}" {
+        source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/agents/${name}";
+      }
+    ) (removeAttrs (builtins.readDir ../claude-code/agents) [ "researcher.md" ])
+    // lib.optionalAttrs withConfig {
+      "${dir}/config.yml" = {
+        source = config.lib.file.mkOutOfStoreSymlink "${ompDir}/config.yml";
+        force = true;
+      };
+    }
+    // {
+      "${dir}/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/CLAUDE.md";
+      "${dir}/skills".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/skills";
+      "${dir}/.mcp.json".text = builtins.toJSON {
+        inherit (config.programs.claude-code) mcpServers;
+      };
+    };
 in
 {
   home.packages = [ pkgs.omp ];
 
-  # Agents are linked one file at a time, unlike skills below: `omp agents
-  # unpack` writes into ~/.omp/agent/agents, and a whole-directory symlink would
-  # land those files in the claude-code checkout. researcher.md is left out
-  # because every tool it names is a claude.ai Atlassian connector; omp has no
-  # such tools, so it would run with an empty toolset.
   home.file =
-    lib.mapAttrs' (
-      name: _:
-      lib.nameValuePair ".omp/agent/agents/${name}" {
-        source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/agents/${name}";
-      }
-    ) (removeAttrs (builtins.readDir ../claude-code/agents) [ "researcher.md" ])
-    // {
-      ".omp/agent/config.yml" = {
-        source = config.lib.file.mkOutOfStoreSymlink "${ompDir}/config.yml";
-        force = true;
-      };
-      ".omp/agent/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/CLAUDE.md";
-      # omp writes learned skills to managed-skills/, never skills/, so one
-      # directory symlink is safe and new skills load without a switch.
-      ".omp/agent/skills".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/skills";
-      # Same servers as Claude Code. Generated into .mcp.json, which omp reads
-      # but never writes, so `/mcp add` and `/mcp disable` still have a writable
-      # ~/.omp/agent/mcp.json. omp expands ${ARGOCD_API_TOKEN} from the
-      # environment at discovery time.
-      ".omp/agent/.mcp.json".text = builtins.toJSON {
-        inherit (config.programs.claude-code) mcpServers;
-      };
-    };
+    agentFiles ".omp/agent" true
+    // lib.optionalAttrs (userConfig.ompProfile != null) (
+      agentFiles ".omp/profiles/${userConfig.ompProfile}/agent" false
+    );
+
+  home.sessionVariables = lib.mkIf (userConfig.ompProfile != null) {
+    OMP_PROFILE = userConfig.ompProfile;
+  };
 }

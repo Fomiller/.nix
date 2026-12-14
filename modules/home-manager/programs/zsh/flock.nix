@@ -6,5 +6,5 @@
     holmes() {
       AWS_PROFILE=flock-prod-devops-engineers MODEL=sonnet-5 command holmes "$@"
     }
-  '';
+    '';
 }
