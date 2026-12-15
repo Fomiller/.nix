@@ -13,6 +13,17 @@ let
   ompDir = "${programsDir}/omp";
   claudeDir = "${programsDir}/claude-code";
 
+  # Same servers as kiro. omp reads Claude-format files, which need an
+  # explicit transport type.
+  mcpServers = lib.mapAttrs (
+    _: server:
+    server
+    // {
+      type = if server ? url then "http" else "stdio";
+    }
+  ) (import ../mcp-servers.nix { inherit config lib userConfig; });
+  profileDisplayConfig = ".omp/profiles/${userConfig.ompProfile}/agent/display.yml";
+
   # The profile's own config.yml is left unmanaged: it holds the Bedrock
   # roles and is written by omp.
   agentFiles =
@@ -32,9 +43,7 @@ let
     // {
       "${dir}/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/CLAUDE.md";
       "${dir}/skills".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/skills";
-      "${dir}/.mcp.json".text = builtins.toJSON {
-        inherit (config.programs.claude-code) mcpServers;
-      };
+      "${dir}/.mcp.json".text = builtins.toJSON { inherit mcpServers; };
     };
 in
 {
@@ -44,9 +53,18 @@ in
     agentFiles ".omp/agent" true
     // lib.optionalAttrs (userConfig.ompProfile != null) (
       agentFiles ".omp/profiles/${userConfig.ompProfile}/agent" false
+      // {
+        "${profileDisplayConfig}".text = ''
+          display:
+            toolActivity: concise
+            showTokenUsage: false
+          hideThinkingBlock: true
+        '';
+      }
     );
 
   home.sessionVariables = lib.mkIf (userConfig.ompProfile != null) {
     OMP_PROFILE = userConfig.ompProfile;
+    PI_CONFIG_FILES = "${config.home.homeDirectory}/${profileDisplayConfig}";
   };
 }
