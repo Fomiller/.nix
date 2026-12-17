@@ -200,6 +200,7 @@
           ];
 
           mac = with pkgs; [
+            antigravity-hub
             docker
             holmesgpt
             raycast
