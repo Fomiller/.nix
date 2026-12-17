@@ -101,7 +101,7 @@
             awsProfile = "dev";
           };
           awsMcpProfile = null;
-          ompProfile = null;
+          ompBedrock = false;
         };
         "forrest.miller" = {
           email = "forrest.millerj@flocksafety.com";
@@ -115,9 +115,7 @@
           };
           grafana.baseUrl = "https://flocksafety.grafana.net";
           awsMcpProfile = "aerodome";
-          # Isolated omp state for Bedrock-only model access. null uses the
-          # default ~/.omp/agent.
-          ompProfile = "flock";
+          ompBedrock = true;
           # Work machine. Claude memory here must not leave for the
           # personal AWS account.
           claudeMemory = {

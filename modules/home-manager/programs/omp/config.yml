@@ -1,11 +1,21 @@
-modelRoles:
-  default: anthropic/claude-opus-5-5
-  task: anthropic/claude-sonnet-5-5
 defaultThinkingLevel: medium
 symbolPreset: nerd
 composer:
-  shape: band
+  shape: claude
 theme:
-  dark: titanium
+  dark: titanium-terminal
   light: light
 setupVersion: 3
+github:
+  enabled: true
+tui:
+  screen: fullscreen
+display:
+  toolActivity: concise
+  showTokenUsage: true
+  shimmer: classic
+hideThinkingBlock: true
+dev:
+  autoqaConsent: denied
+modelRoles:
+  default: bedrock-profiles/arn:aws:bedrock:us-east-1:380235110861:application-inference-profile/fqren7acyz4d:medium

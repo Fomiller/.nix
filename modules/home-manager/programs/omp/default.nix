@@ -22,19 +22,17 @@ let
       type = if server ? url then "http" else "stdio";
     }
   ) (import ../mcp-servers.nix { inherit config lib userConfig; });
-  profileDisplayConfig = ".omp/profiles/${userConfig.ompProfile}/agent/display.yml";
+  flockConfig = ".omp/agent/flock.yml";
 
-  # The profile's own config.yml is left unmanaged: it holds the Bedrock
-  # roles and is written by omp.
   agentFiles =
-    dir: withConfig:
+    dir:
     lib.mapAttrs' (
       name: _:
       lib.nameValuePair "${dir}/agents/${name}" {
         source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/agents/${name}";
       }
     ) (removeAttrs (builtins.readDir ../claude-code/agents) [ "researcher.md" ])
-    // lib.optionalAttrs withConfig {
+    // {
       "${dir}/config.yml" = {
         source = config.lib.file.mkOutOfStoreSymlink "${ompDir}/config.yml";
         force = true;
@@ -43,28 +41,28 @@ let
     // {
       "${dir}/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/CLAUDE.md";
       "${dir}/skills".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/skills";
+      "${dir}/themes/titanium-terminal.json".source = ./titanium-terminal.json;
       "${dir}/.mcp.json".text = builtins.toJSON { inherit mcpServers; };
     };
 in
 {
   home.packages = [ pkgs.omp ];
 
-  home.file =
-    agentFiles ".omp/agent" true
-    // lib.optionalAttrs (userConfig.ompProfile != null) (
-      agentFiles ".omp/profiles/${userConfig.ompProfile}/agent" false
-      // {
-        "${profileDisplayConfig}".text = ''
-          display:
-            toolActivity: concise
-            showTokenUsage: false
-          hideThinkingBlock: true
-        '';
-      }
-    );
-
-  home.sessionVariables = lib.mkIf (userConfig.ompProfile != null) {
-    OMP_PROFILE = userConfig.ompProfile;
-    PI_CONFIG_FILES = "${config.home.homeDirectory}/${profileDisplayConfig}";
+  home.file = agentFiles ".omp/agent" // lib.optionalAttrs userConfig.ompBedrock {
+    "${flockConfig}".text = builtins.toJSON {
+      extensions = [ "${ompDir}/extensions/bedrock-profiles" ];
+    };
   };
+
+  programs.zsh.envExtra = lib.mkIf userConfig.ompBedrock ''
+    () {
+      local -aU omp_configs
+      omp_configs=("$HOME/${flockConfig}")
+      if [[ -r "$HOME/.omp/bedrock.yml" ]]; then
+        omp_configs+=("$HOME/.omp/bedrock.yml")
+      fi
+      omp_configs+=(''${(s.:.)PI_CONFIG_FILES})
+      export PI_CONFIG_FILES="''${(j.:.)omp_configs}"
+    }
+  '';
 }
