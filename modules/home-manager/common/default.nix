@@ -11,6 +11,7 @@
 {
   imports = [
     ../filesystem
+    ../programs/antigravity
     ../programs/attic
     ../programs/bat
     ../programs/claude-code
