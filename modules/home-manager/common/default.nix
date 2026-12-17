@@ -167,6 +167,7 @@
 
           k8s = with pkgs; [
             argocd
+            k3d
             kargo
             eksctl
             helm-dashboard
