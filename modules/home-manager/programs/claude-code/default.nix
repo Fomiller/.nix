@@ -9,7 +9,9 @@ let
   # Absolute path to this module's directory in the live repo checkout, so the
   # symlinks below stay editable in place (and writable by Claude Code itself)
   # instead of pointing into a read-only /nix/store copy.
-  claudeDir = "${config.home.homeDirectory}/dev/personal/.nix/modules/home-manager/programs/claude-code";
+  programsDir = "${config.home.homeDirectory}/dev/personal/.nix/modules/home-manager/programs";
+  claudeDir = "${programsDir}/claude-code";
+  agentCommonDir = "${programsDir}/agent-common";
 in
 {
   # Shared Claude Code config for both hosts.
@@ -78,11 +80,11 @@ in
   home.file = lib.mapAttrs' (
     name: _:
     lib.nameValuePair ".claude/skills/${name}" {
-      source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/skills/${name}";
+      source = config.lib.file.mkOutOfStoreSymlink "${agentCommonDir}/skills/${name}";
     }
-  ) (builtins.readDir ./skills)
+  ) (builtins.readDir ../agent-common/skills)
   // {
-    ".claude/CLAUDE.md".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/CLAUDE.md";
+    ".claude/CLAUDE.md".source = config.lib.file.mkOutOfStoreSymlink "${agentCommonDir}/AGENTS.md";
     ".claude/settings.json" = {
       source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/settings.json";
       force = true;
@@ -94,10 +96,11 @@ in
     # `agentsDir` is set (both unset above), so nothing else claims this path and
     # there's no collision to dodge. Upside is new agent files take effect
     # immediately without a switch.
-    ".claude/agents".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/agents";
+    ".claude/agents".source = config.lib.file.mkOutOfStoreSymlink "${agentCommonDir}/agents";
     # Same reasoning as ./agents: nothing else writes into
     # .claude/output-styles, so one directory symlink is enough.
-    ".claude/output-styles".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/output-styles";
+    ".claude/output-styles".source =
+      config.lib.file.mkOutOfStoreSymlink "${agentCommonDir}/output-styles";
     # ./mods/* needs no entry here: settings.json's CLAUDE_CODE_PLUGIN_DIRS
     # points Claude Code at the live checkout directly.
     # statusline.conf is intentionally not managed here: claude-statusline

@@ -11,7 +11,7 @@ let
   # `omp config set` save through the config.yml symlink into the repo).
   programsDir = "${config.home.homeDirectory}/dev/personal/.nix/modules/home-manager/programs";
   ompDir = "${programsDir}/omp";
-  claudeDir = "${programsDir}/claude-code";
+  agentCommonDir = "${programsDir}/agent-common";
 
   # Same servers as kiro. omp reads Claude-format files, which need an
   # explicit transport type.
@@ -29,9 +29,9 @@ let
     lib.mapAttrs' (
       name: _:
       lib.nameValuePair "${dir}/agents/${name}" {
-        source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/agents/${name}";
+        source = config.lib.file.mkOutOfStoreSymlink "${agentCommonDir}/agents/${name}";
       }
-    ) (removeAttrs (builtins.readDir ../claude-code/agents) [ "researcher.md" ])
+    ) (removeAttrs (builtins.readDir ../agent-common/agents) [ "researcher.md" ])
     // {
       "${dir}/config.yml" = {
         source = config.lib.file.mkOutOfStoreSymlink "${ompDir}/config.yml";
@@ -39,8 +39,8 @@ let
       };
     }
     // {
-      "${dir}/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/CLAUDE.md";
-      "${dir}/skills".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/skills";
+      "${dir}/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${agentCommonDir}/AGENTS.md";
+      "${dir}/skills".source = config.lib.file.mkOutOfStoreSymlink "${agentCommonDir}/skills";
       "${dir}/themes/titanium-terminal.json".source = ./titanium-terminal.json;
       "${dir}/.mcp.json".text = builtins.toJSON { inherit mcpServers; };
     };

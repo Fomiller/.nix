@@ -6,7 +6,7 @@
   ...
 }:
 let
-  claudeDir = "${config.home.homeDirectory}/dev/personal/.nix/modules/home-manager/programs/claude-code";
+  agentCommonDir = "${config.home.homeDirectory}/dev/personal/.nix/modules/home-manager/programs/agent-common";
 
   mcpServers = lib.mapAttrs (
     _: server:
@@ -43,7 +43,7 @@ let
 
   eli5Rule =
     let
-      parsed = stripFrontmatter (builtins.readFile ../claude-code/output-styles/ELI5.md);
+      parsed = stripFrontmatter (builtins.readFile ../agent-common/output-styles/ELI5.md);
     in
     ''
       ---
@@ -87,13 +87,13 @@ let
   };
 
   # Antigravity hangs if a subagent's `tools` list names Claude Code tools
-  # (Read, Bash, etc.), so reuse each agent's prompt body from claude-code but
+  # (Read, Bash, etc.), so reuse each agent's prompt body from agent-common but
   # swap the frontmatter for Antigravity-native tool names and model tiers.
   mkAgent =
     name:
     { tools, model }:
     let
-      parsed = stripFrontmatter (builtins.readFile (../claude-code/agents + "/${name}.md"));
+      parsed = stripFrontmatter (builtins.readFile (../agent-common/agents + "/${name}.md"));
       descriptionLine = lib.findFirst (lib.hasPrefix "description:") "description: ${name}" (
         lib.splitString "\n" parsed.frontmatter
       );
@@ -160,9 +160,9 @@ in
     lib.mapAttrs' (
       name: _:
       lib.nameValuePair ".gemini/config/skills/${name}" {
-        source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/skills/${name}";
+        source = config.lib.file.mkOutOfStoreSymlink "${agentCommonDir}/skills/${name}";
       }
-    ) (builtins.readDir ../claude-code/skills)
+    ) (builtins.readDir ../agent-common/skills)
     // lib.mapAttrs' (
       name: spec:
       lib.nameValuePair ".gemini/config/agents/${name}.md" {
@@ -170,7 +170,8 @@ in
       }
     ) agents
     // {
-      ".gemini/config/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/CLAUDE.md";
+      ".gemini/config/AGENTS.md".source =
+        config.lib.file.mkOutOfStoreSymlink "${agentCommonDir}/AGENTS.md";
       ".gemini/config/rules/eli5.md".text = eli5Rule;
       ".gemini/config/hooks.json".text = hooksConfig;
     };
