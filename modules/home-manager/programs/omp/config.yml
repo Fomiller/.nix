@@ -12,10 +12,20 @@ tui:
   screen: fullscreen
 display:
   toolActivity: concise
-  showTokenUsage: true
   shimmer: classic
+  usage:
+    items:
+      - turn.time
+      - turn.tokens
+      - turn.cost
+      - request.stamp
+      - request.input
+      - request.output
+      - request.cache
+      - request.ttft
+      - request.rate
 hideThinkingBlock: true
 dev:
   autoqaConsent: denied
 modelRoles:
-  default: bedrock-profiles/arn:aws:bedrock:us-east-1:380235110861:application-inference-profile/fqren7acyz4d:medium
+  default: google-vertex/gemini-4-neon:medium
