@@ -28,6 +28,15 @@ let
       allowNonWorkspaceAccess = true;
       altScreenMode = "always";
       notifications = true;
+      usageIndicators = [
+        "context"
+        "quota"
+        "reset"
+      ];
+      statusLine = {
+        type = "command";
+        command = "claude-statusline";
+      };
     }
   );
 
