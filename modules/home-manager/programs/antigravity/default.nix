@@ -6,6 +6,8 @@
   ...
 }:
 let
+  claudeDir = "${config.home.homeDirectory}/dev/personal/.nix/modules/home-manager/programs/claude-code";
+
   mcpServers = lib.mapAttrs (
     _: server:
     if server ? url then
@@ -24,10 +26,155 @@ let
       toolPermission = "always-proceed";
       artifactReviewPolicy = "always-proceed";
       allowNonWorkspaceAccess = true;
+      altScreenMode = "always";
+      notifications = true;
     }
   );
+
+  stripFrontmatter =
+    raw:
+    let
+      parts = lib.splitString "\n---\n" raw;
+    in
+    {
+      frontmatter = builtins.head parts;
+      body = lib.concatStringsSep "\n---\n" (lib.tail parts);
+    };
+
+  eli5Rule =
+    let
+      parsed = stripFrontmatter (builtins.readFile ../claude-code/output-styles/ELI5.md);
+    in
+    ''
+      ---
+      trigger: always_on
+      description: ELI5 output style — ASD-STE100 Simplified Technical English, short sentences, plain words.
+      ---
+      ${parsed.body}'';
+
+  rtkHook = pkgs.writeShellScript "agy-rtk-hook" ''
+    set -euo pipefail
+    cmd=$(${pkgs.jq}/bin/jq -r '.toolCall.args.CommandLine // empty')
+    if [ -z "$cmd" ]; then
+      printf '{"decision":"allow"}\n'
+      exit 0
+    fi
+
+    rc=0
+    rewritten=$(${pkgs.rtk}/bin/rtk rewrite "$cmd" 2>/dev/null) || rc=$?
+    if { [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; } && [ -n "$rewritten" ] && [ "$rewritten" != "$cmd" ]; then
+      ${pkgs.jq}/bin/jq -cn --arg cmd "$rewritten" '{decision: "allow", overwrite: {CommandLine: $cmd}}'
+    else
+      printf '{"decision":"allow"}\n'
+    fi
+  '';
+
+  hooksConfig = builtins.toJSON {
+    rtk = {
+      PreToolUse = [
+        {
+          matcher = "run_command";
+          hooks = [
+            {
+              type = "command";
+              command = "${rtkHook}";
+              timeout = 10;
+            }
+          ];
+        }
+      ];
+    };
+  };
+
+  # Antigravity hangs if a subagent's `tools` list names Claude Code tools
+  # (Read, Bash, etc.), so reuse each agent's prompt body from claude-code but
+  # swap the frontmatter for Antigravity-native tool names and model tiers.
+  mkAgent =
+    name:
+    { tools, model }:
+    let
+      parsed = stripFrontmatter (builtins.readFile (../claude-code/agents + "/${name}.md"));
+      descriptionLine = lib.findFirst (lib.hasPrefix "description:") "description: ${name}" (
+        lib.splitString "\n" parsed.frontmatter
+      );
+      toolsYaml = lib.concatMapStringsSep "\n" (t: "  - ${t}") tools;
+    in
+    ''
+      ---
+      name: ${name}
+      ${descriptionLine}
+      tools:
+      ${toolsYaml}
+      subagent: true
+      mainAgent: false
+      model: ${model}
+      ---
+      ${parsed.body}'';
+
+  agents = {
+    architect = {
+      model = "pro";
+      tools = [
+        "read_file"
+        "run_command"
+        "search_web"
+        "send_message"
+      ];
+    };
+    create-pr = {
+      model = "inherit";
+      tools = [
+        "read_file"
+        "run_command"
+        "manage_task"
+        "call_mcp_tool"
+        "send_message"
+      ];
+    };
+    implementer = {
+      model = "inherit";
+      tools = [
+        "read_file"
+        "edit_file"
+        "write_file"
+        "run_command"
+        "manage_task"
+        "send_message"
+      ];
+    };
+    researcher = {
+      model = "inherit";
+      tools = [
+        "read_file"
+        "search_web"
+        "call_mcp_tool"
+        "list_resources"
+        "read_resource"
+        "send_message"
+      ];
+    };
+  };
 in
 {
+  home.file =
+    lib.mapAttrs' (
+      name: _:
+      lib.nameValuePair ".gemini/config/skills/${name}" {
+        source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/skills/${name}";
+      }
+    ) (builtins.readDir ../claude-code/skills)
+    // lib.mapAttrs' (
+      name: spec:
+      lib.nameValuePair ".gemini/config/agents/${name}.md" {
+        text = mkAgent name spec;
+      }
+    ) agents
+    // {
+      ".gemini/config/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${claudeDir}/CLAUDE.md";
+      ".gemini/config/rules/eli5.md".text = eli5Rule;
+      ".gemini/config/hooks.json".text = hooksConfig;
+    };
+
   home.activation.antigravityConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     cfg_dir="$HOME/.gemini/config"
     target="$cfg_dir/mcp_config.json"
